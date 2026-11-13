@@ -70,6 +70,13 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Free unused build dependencies for the Android emulator
+        run: |
+          # The APK and reports are complete. These directories are disposable
+          # runner dependencies, not source or account artifacts.
+          sudo rm -rf "${ANDROID_HOME:?}/ndk"
+          rm -rf node_modules
+          df -h /home/runner
       - name: Install and exercise the actual APK on Android 35
         id: android_smoke
         uses: reactivecircus/android-emulator-runner@v2
@@ -78,8 +85,8 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_7
-          disk-size: 2048M
           ram-size: 2048M
+          pre-emulator-launch-script: bash scripts/emulator-preflight.sh
           disable-animations: true
           script: bash scripts/android-smoke.sh
       - name: Package verification reports
