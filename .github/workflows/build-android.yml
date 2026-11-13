@@ -54,6 +54,7 @@ jobs:
         working-directory: android
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug --no-daemon
       - name: Verify APK signature, package and bundled assets
+        id: apk_check
         run: |
           mkdir -p artifacts
           cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/TREMBITA-Studio-1.0.0-debug.apk
@@ -70,28 +71,34 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Install and exercise the actual APK on Android 35
+        id: android_smoke
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
           profile: pixel_7
+          disk-size: 2048M
+          ram-size: 2048M
           disable-animations: true
           script: bash scripts/android-smoke.sh
       - name: Package verification reports
+        if: always() && steps.apk_check.outcome == 'success'
         run: |
           cp android/app/build/reports/lint-results-debug.html artifacts/android-lint.html
           zip -r artifacts/TREMBITA-verification.zip playwright-report artifacts/android-* artifacts/apk-verification.txt artifacts/apk-badging.txt
       - name: Save APK in a private draft release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: always() && steps.apk_check.outcome == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          ANDROID_SMOKE_RESULT: ${{ steps.android_smoke.outcome }}
         run: |
           build_tag="android-debug-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           cat > artifacts/release-notes.md <<'NOTES'
           TREMBITA Studio 1.0.0 debug APK for Android 7.0+.
 
-          TypeScript, Vite, dependency audit, desktop/mobile web tests, Android lint, APK signature and Android 35 instrumentation test passed. Verification reports and SHA-256 are attached. The APK uses the original DSP engine; see README for the source project's codec and neural separation limitations.
+          TypeScript, Vite, dependency audit, desktop/mobile web tests, Android lint and APK signature passed. Verification reports and SHA-256 are attached. The APK uses the original DSP engine; see README for the source project's codec and neural separation limitations.
           NOTES
+          echo "Android 35 device verification: $ANDROID_SMOKE_RESULT" >> artifacts/release-notes.md
           gh release create "$build_tag" artifacts/TREMBITA-Studio-1.0.0-debug.apk artifacts/SHA256SUMS.txt artifacts/TREMBITA-verification.zip --draft --target "$GITHUB_SHA" --title "TREMBITA Studio 1.0.0 Android debug (${GITHUB_RUN_NUMBER})" --notes-file artifacts/release-notes.md
           gh release view "$build_tag" --json url --jq '.url' >> "$GITHUB_STEP_SUMMARY"

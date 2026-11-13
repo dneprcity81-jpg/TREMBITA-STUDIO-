@@ -2,7 +2,7 @@
 set -euo pipefail
 
 adb install -r artifacts/TREMBITA-Studio-1.0.0-debug.apk
-adb install -r artifacts/TREMBITA-Studio-androidTest.apk
+adb install -r -t artifacts/TREMBITA-Studio-androidTest.apk
 adb logcat -c
 adb shell am instrument -w com.trembita.studio.test/androidx.test.runner.AndroidJUnitRunner | tee artifacts/android-instrumentation.txt
 adb logcat -d > artifacts/android-logcat.txt
