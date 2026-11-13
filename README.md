@@ -18,7 +18,7 @@ npm run android:build
 APK: `android/app/build/outputs/apk/debug/app-debug.apk`.
 Пакет: `com.trembita.studio`, Android 7.0+ (API 24).
 
-Workflow `.github/workflows/build-android.yml` запускается при push в main и вручную. Он проверяет TypeScript, зависимости и веб-сценарии, собирает APK, проверяет подпись и запускает APK на Android 35. Артефакты: `TREMBITA-Android-debug-APK`, `TREMBITA-Android-device-verification`, отчёты Playwright и Android lint. APK подписан отладочным ключом и предназначен для установки/проверки; для Google Play нужен собственный постоянный release-ключ.
+Workflow `.github/workflows/build-android.yml` запускается при push в main и вручную. Он проверяет TypeScript, зависимости и веб-сценарии, собирает APK, проверяет подпись и запускает APK на Android 35. После успешных проверок APK, SHA-256 и ZIP с отчётами сохраняются в черновик релиза `android-debug-<номер запуска>-<попытка>`. Это позволяет скачать результат и при исчерпанной квоте Actions Artifacts; существующие артефакты аккаунта не удаляются. APK подписан отладочным ключом и предназначен для установки/проверки; для Google Play нужен собственный постоянный release-ключ.
 
 ## Android и помощник
 

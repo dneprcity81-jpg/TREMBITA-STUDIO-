@@ -43,6 +43,21 @@ test('production assistant changes BPM without a Vite backend', async ({ page })
   await expect(page.getByText(/^Установлен темп 110 BPM/)).toBeVisible();
 });
 
+test('Android safe areas keep transport and assistant clear of system bars', async ({ page }) => {
+  await page.evaluate(() => {
+    document.documentElement.classList.add('native-app');
+    document.documentElement.style.setProperty('--safe-area-inset-top', '32px');
+    document.documentElement.style.setProperty('--safe-area-inset-bottom', '24px');
+  });
+  const header = await page.locator('header').boundingBox();
+  const play = await page.getByTitle('Play', { exact: true }).boundingBox();
+  expect(header!.y).toBeGreaterThanOrEqual(32);
+  expect(play!.y + play!.height).toBeLessThanOrEqual(page.viewportSize()!.height - 24);
+  await page.getByTitle('ІІ Звукорежисер TREMBITA', { exact: true }).click();
+  const input = await page.getByPlaceholder(/Describe desired sound/).boundingBox();
+  expect(input!.y + input!.height).toBeLessThanOrEqual(page.viewportSize()!.height - 24);
+});
+
 test('audio import persists and exports actual WAV, MIDI and ZIP files', async ({ page }) => {
   const sampleRate = 22050;
   const samples = sampleRate;

@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
   },
   server: { androidScheme: 'https' },
-  plugins: { SystemBars: { insetsHandling: 'native', style: 'DARK' } },
+  plugins: { SystemBars: { insetsHandling: 'css', style: 'DARK' } },
 };
 
 export default config;

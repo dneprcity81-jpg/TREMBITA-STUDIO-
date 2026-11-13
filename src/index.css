@@ -27,6 +27,33 @@
   }
 }
 
+/* Current Android WebViews pass system-bar insets to the page. Older ones
+   handle them natively and expose zero here, so the padding is not doubled. */
+html.native-app {
+  --studio-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --studio-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --studio-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --studio-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+}
+html.native-app body {
+  box-sizing: border-box;
+  padding: var(--studio-top) var(--studio-right) var(--studio-bottom) var(--studio-left);
+}
+html.native-app #root > div {
+  min-height: 0;
+}
+html.native-app .fixed:is(.inset-0, .inset-y-0, .top-0) {
+  top: var(--studio-top);
+  bottom: var(--studio-bottom);
+}
+html.native-app .fixed.inset-0 {
+  left: var(--studio-left);
+  right: var(--studio-right);
+}
+html.native-app .fixed.right-0 {
+  right: var(--studio-right);
+}
+
 /* Custom styled audio range fader */
 input[type="range"] {
   accent-color: #38bdf8;

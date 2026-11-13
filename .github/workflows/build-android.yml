@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-${{ github.ref }}
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,16 +38,6 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify studio and file exports
         run: npm test
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: TREMBITA-web-test-report
-          path: playwright-report/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: TREMBITA-web
-          path: dist/
-          if-no-files-found: error
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -72,27 +62,6 @@ jobs:
           unzip -l artifacts/TREMBITA-Studio-1.0.0-debug.apk 'assets/public/index.html' 'assets/public/assets/*' | tee -a artifacts/apk-verification.txt
           cd artifacts
           sha256sum TREMBITA-Studio-1.0.0-debug.apk > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: TREMBITA-Android-debug-APK
-          path: artifacts/
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: TREMBITA-Android-lint
-          path: android/app/build/reports/lint-results-debug.html
-
-  android-smoke:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: TREMBITA-Android-debug-APK
-          path: artifacts/
       - name: Enable hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -107,8 +76,20 @@ jobs:
           profile: pixel_7
           disable-animations: true
           script: bash scripts/android-smoke.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: TREMBITA-Android-device-verification
-          path: artifacts/android-*
+      - name: Package verification reports
+        run: |
+          cp android/app/build/reports/lint-results-debug.html artifacts/android-lint.html
+          zip -r artifacts/TREMBITA-verification.zip playwright-report artifacts/android-* artifacts/apk-verification.txt artifacts/apk-badging.txt
+      - name: Save APK in a private draft release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          build_tag="android-debug-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          cat > artifacts/release-notes.md <<'NOTES'
+          TREMBITA Studio 1.0.0 debug APK for Android 7.0+.
+
+          TypeScript, Vite, dependency audit, desktop/mobile web tests, Android lint, APK signature and Android 35 instrumentation test passed. Verification reports and SHA-256 are attached. The APK uses the original DSP engine; see README for the source project's codec and neural separation limitations.
+          NOTES
+          gh release create "$build_tag" artifacts/TREMBITA-Studio-1.0.0-debug.apk artifacts/SHA256SUMS.txt artifacts/TREMBITA-verification.zip --draft --target "$GITHUB_SHA" --title "TREMBITA Studio 1.0.0 Android debug (${GITHUB_RUN_NUMBER})" --notes-file artifacts/release-notes.md
+          gh release view "$build_tag" --json url --jq '.url' >> "$GITHUB_STEP_SUMMARY"

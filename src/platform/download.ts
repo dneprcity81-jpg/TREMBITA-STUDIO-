@@ -32,6 +32,7 @@ export async function downloadBlob(blob: Blob, filename: string): Promise<void> 
 // blob URLs, so route these through the same native file/share flow as audio.
 export function installNativeDownloads(): void {
   if (!Capacitor.isNativePlatform()) return;
+  document.documentElement.classList.add('native-app');
   document.addEventListener('click', (event) => {
     const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[download]');
     if (!link) return;
