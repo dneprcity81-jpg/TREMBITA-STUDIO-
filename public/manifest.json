@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "TREMBITA",
+  "short_name": "TREMBITA",
+  "description": "TREMBITA — Професійний студійний додаток для розділення на стеми, зведення з ІІ-помічником, 8-смугового мастерингу, метронома та акордів.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#080b11",
+  "theme_color": "#0e1526",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

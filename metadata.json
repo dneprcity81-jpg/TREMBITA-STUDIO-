@@ -1,0 +1,6 @@
+{
+  "name": "Moya Студія - AI Music Practice, Stem Separation, Mixing & Mastering",
+  "description": "Професійний студійний клон Moises для розділення треків на 8 стемів, зведення з ІІ-помічником, 8-смугового мастерингу, акордів та розумного метронома.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,43 +1,114 @@
-name: Build TREMBITA Android APK and PWA
+name: Build and verify TREMBITA Android APK
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Check types
-        run: npm run lint
-      - name: Build web
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-fund
+      - name: Check TypeScript
+        run: npm run typecheck
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Build production web assets
+        env:
+          VITE_STUDIO_API_URL: ${{ vars.STUDIO_API_URL }}
         run: npm run build
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+      - name: Verify studio and file exports
+        run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TREMBITA-web-test-report
+          path: playwright-report/
       - uses: actions/upload-artifact@v4
         with:
-          name: TREMBITA-PWA
+          name: TREMBITA-web
           path: dist/
+          if-no-files-found: error
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
       - uses: android-actions/setup-android@v3
-      - name: Install Capacitor
-        run: npm install --no-save --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-      - name: Add Android platform
-        run: npx cap add android
-      - name: Sync Android assets
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Sync Android assets and plugins
         run: npx cap sync android
-      - name: Build debug APK
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build APK, instrumentation tests, and run Android lint
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug assembleDebugAndroidTest lintDebug --no-daemon
+      - name: Verify APK signature, package and bundled assets
+        run: |
+          mkdir -p artifacts
+          cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/TREMBITA-Studio-1.0.0-debug.apk
+          cp android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk artifacts/TREMBITA-Studio-androidTest.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose artifacts/TREMBITA-Studio-1.0.0-debug.apk | tee artifacts/apk-verification.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging artifacts/TREMBITA-Studio-1.0.0-debug.apk > artifacts/apk-badging.txt
+          head -20 artifacts/apk-badging.txt | tee -a artifacts/apk-verification.txt
+          unzip -l artifacts/TREMBITA-Studio-1.0.0-debug.apk 'assets/public/index.html' 'assets/public/assets/*' | tee -a artifacts/apk-verification.txt
+          cd artifacts
+          sha256sum TREMBITA-Studio-1.0.0-debug.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: TREMBITA-Android-debug-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: artifacts/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TREMBITA-Android-lint
+          path: android/app/build/reports/lint-results-debug.html
+
+  android-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: TREMBITA-Android-debug-APK
+          path: artifacts/
+      - name: Enable hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and exercise the actual APK on Android 35
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          disable-animations: true
+          script: bash scripts/android-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TREMBITA-Android-device-verification
+          path: artifacts/android-*

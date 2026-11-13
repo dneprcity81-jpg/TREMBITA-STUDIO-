@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+adb install -r artifacts/TREMBITA-Studio-1.0.0-debug.apk
+adb install -r artifacts/TREMBITA-Studio-androidTest.apk
+adb logcat -c
+adb shell am instrument -w com.trembita.studio.test/androidx.test.runner.AndroidJUnitRunner | tee artifacts/android-instrumentation.txt
+adb logcat -d > artifacts/android-logcat.txt
+adb pull /sdcard/Android/data/com.trembita.studio/files/smoke.png artifacts/android-smoke.png
+grep -q 'OK (1 test)' artifacts/android-instrumentation.txt
+if grep -Eq 'FAILURES|INSTRUMENTATION_FAILED|Process crashed' artifacts/android-instrumentation.txt; then
+  exit 1
+fi

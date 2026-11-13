@@ -1,0 +1,153 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+  }
+
+  body {
+    background-color: #080b11;
+    color: #e2e8f0;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+}
+
+/* Custom styled audio range fader */
+input[type="range"] {
+  accent-color: #38bdf8;
+}
+
+input[type="range"].fader-v {
+  -webkit-appearance: slider-vertical;
+  appearance: slider-vertical;
+  writing-mode: bt-lr;
+}
+
+/* Smooth dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0f19;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+@layer components {
+  /* 3D Hardware Pad & Tactile Tile Press Physics */
+  button:not(:disabled) {
+    transition:
+      transform 95ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 95ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease,
+      filter 140ms ease;
+  }
+
+  button:not(:disabled):active {
+    transform: translateY(2px) scale(0.97);
+  }
+
+  .pad-3d {
+    transform: translateY(0);
+    box-shadow:
+      0 3px 0 rgba(2, 6, 23, 0.88),
+      0 4px 10px -4px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    transition:
+      transform 90ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 90ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 140ms ease,
+      background-color 140ms ease;
+  }
+
+  .pad-3d:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow:
+      0 4px 0 rgba(2, 6, 23, 0.9),
+      0 8px 14px -6px rgba(6, 182, 212, 0.25),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  .pad-3d:active:not(:disabled) {
+    transform: translateY(2px) scale(0.97) !important;
+    box-shadow:
+      0 1px 0 rgba(2, 6, 23, 0.96),
+      inset 0 2px 4px rgba(0, 0, 0, 0.48) !important;
+  }
+
+  .tile-3d {
+    transform: translateY(0);
+    box-shadow:
+      0 3px 0 rgba(2, 6, 23, 0.88),
+      0 6px 12px -6px rgba(0, 0, 0, 0.48),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition:
+      transform 105ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 105ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 140ms ease,
+      background-color 140ms ease;
+  }
+
+  .tile-3d:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      0 4px 0 rgba(2, 6, 23, 0.9),
+      0 8px 16px -6px rgba(56, 189, 248, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+
+  .tile-3d:active {
+    transform: translateY(2.5px) scale(0.975) !important;
+    box-shadow:
+      0 1px 0 rgba(2, 6, 23, 0.98),
+      inset 0 2px 6px rgba(0, 0, 0, 0.52) !important;
+  }
+
+  /* Unified Active Applied Toggle State (Vibrant Orange Highlight) */
+  .btn-active-orange {
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
+    border-color: #fdba74 !important;
+    color: #ffffff !important;
+    box-shadow:
+      0 3px 0 #9a3412,
+      0 6px 16px -4px rgba(249, 115, 22, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  }
+
+  .btn-active-orange:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow:
+      0 4px 0 #9a3412,
+      0 8px 18px -4px rgba(249, 115, 22, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  }
+
+  .btn-active-orange:active:not(:disabled) {
+    box-shadow:
+      0 1px 0 #9a3412,
+      inset 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+  }
+}
