@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# The app has no Play Services dependency. Stop optional background setup jobs
+# in this disposable emulator before measuring WebView and native storage.
+for package_name in com.google.android.googlequicksearchbox com.google.android.gms com.android.vending; do
+  adb shell pm disable-user --user 0 "$package_name" || true
+done
+
 adb install -r artifacts/TREMBITA-Studio-1.0.0-debug.apk
 adb install -r -t artifacts/TREMBITA-Studio-androidTest.apk
 adb logcat -c

@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.After;
 import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
@@ -25,12 +26,12 @@ public class StudioSmokeTest {
         AtomicReference<String> result = new AtomicReference<>();
         activity.getScenario().onActivity(screen -> screen.getBridge().getWebView()
             .evaluateJavascript(source, value -> { result.set(value); done.countDown(); }));
-        assertTrue("WebView JavaScript callback timed out", done.await(10, TimeUnit.SECONDS));
+        assertTrue("WebView JavaScript callback timed out: " + source, done.await(60, TimeUnit.SECONDS));
         return result.get();
     }
 
     private void awaitJs(String expression) throws Exception {
-        long deadline = SystemClock.elapsedRealtime() + 60_000;
+        long deadline = SystemClock.elapsedRealtime() + 120_000;
         String value;
         do {
             value = js("Boolean(" + expression + ")");
@@ -57,7 +58,9 @@ public class StudioSmokeTest {
         assertEquals("true", js("window.Capacitor.isPluginAvailable('Filesystem') && window.Capacitor.isPluginAvailable('Share')"));
         js("window.__nativeSmoke = 'pending'; window.Capacitor.nativePromise('Filesystem', 'writeFile', {path:'smoke.txt', data:'TREMBITA OK', directory:'CACHE', encoding:'utf8'}).then(() => window.Capacitor.nativePromise('Filesystem', 'readFile', {path:'smoke.txt', directory:'CACHE', encoding:'utf8'})).then(r => window.__nativeSmoke = r.data).catch(e => window.__nativeSmoke = String(e))");
         awaitJs("window.__nativeSmoke === 'TREMBITA OK'");
+    }
 
+    @After public void captureDeviceScreen() throws Exception {
         Bitmap screenshot = InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();
         File file = new File(InstrumentationRegistry.getInstrumentation().getTargetContext().getExternalFilesDir(null), "smoke.png");
         try (FileOutputStream output = new FileOutputStream(file)) {
